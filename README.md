@@ -5,9 +5,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Julia Version](https://img.shields.io/badge/julia-1.10%2B-blue)](https://julialang.org/)
 
-**A high-performance Julia solver for the Maximum Dynamic Flow Problem (MDFP) and Quickest Flow Problem (QFP) in Discrete Time.**
+**A high-performance Julia solver for the Maximum Dynamic Flow Problem (MDFP) and the Quickest Flow Problem (QFP) in Discrete Time.**
 
-**DiFloT.jl** (**Di**screte **Flo**ws over **T**ime) is designed for researchers in Operations Research, Network Optimization, and Mathematical Programming and for researchers and practitioners in areas of applications, such as Evacuation Planning, Supply Chain Optimization, and Data Transmission. It provides highly optimized, state-of-the-art algorithms for solving dynamic flow problems over discrete time horizons.
+**DiFloT.jl** (**Di**screte **Flo**ws over **T**ime) provides efficient, state-of-the-art algorithms for solving dynamic
+network flow problems in discrete time.
+
+It is designed for researchers in operations research, network optimization, and mathematical programming, as well
+as for researchers and practitioners in application areas such as evacuation planning, supply chain optimization,
+and data transmission.
+
 
 ## Key Features
 
@@ -30,25 +36,17 @@
 ## Installation
 
 ### Standard installation
-Install DiFloT.jl directly from GitHub:
+DiFloT.jl is registered in the Julia General registry and can be installed using the Julia package manager:
 
-```julia-repl
+```julia
 using Pkg
-Pkg.add(url="https://github.com/FelixBroesamle/DiFloT.jl")
+Pkg.add("DiFloT")
 ```
 
-### Building from Source
+To load the package:
 
-```bash
-git clone https://github.com/FelixBroesamle/DiFloT.jl.git
-cd DiFloT.jl
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
-```
-
-### Verifying the Installation
-
-```bash
-julia --project=. -e 'using Pkg; Pkg.test()'
+```julia
+using DiFloT
 ```
 
 The default installation uses HiGHS and GraphsFlows.
@@ -57,24 +55,20 @@ No Python installation or commercial solver license is required.
 
 ### Optional OR-Tools Support
 
-OR-Tools can be used to solve maximum-flow problems
-and minimum-cost circulation problems with integer costs.
+The use of OR-Tools is strongly recommended for maximum-flow and minimum-cost circulation computations due to its generally
+superior computational performance.
 
-To avoid native-library conflicts between OR-Tools and HiGHS,
-DiFloT.jl runs OR-Tools in a separate Python process.
+To avoid native-library conflicts between OR-Tools and HiGHS, DiFloT.jl runs OR-Tools in a separate Python process.
 
-The repository provides a `CondaPkg.toml` file specifying
-the Python environment and its dependencies.
+The required Python environment is managed by CondaPkg.jl, without requiring a manual Python installation.
 
-From the cloned repository, activate the project and prepare
-the Python environment:
+To enable OR-Tools:
 
-```julia-repl
+```julia
 using Pkg
-Pkg.activate(".")
 Pkg.add("CondaPkg")
 
-using CondaPkg
+using DiFloT, CondaPkg
 CondaPkg.resolve()
 
 ENV["DIFLOT_PYTHON"] = CondaPkg.which("python")
@@ -86,23 +80,21 @@ CondaPkg.withenv() do
 end
 ```
 
-The worker is reused across successive optimization calls
-and can be stopped manually with `stop_ortools!()`.
+The worker is reused across successive optimization calls and can be stopped manually with `stop_ortools!()`.
 
-Use `solver="ORTools"` for minimum-cost circulation
-or `max_flow_solver="ORTools"` for maximum-flow computations.
+Use `solver="ORTools"` for minimum-cost circulation or `max_flow_solver="ORTools"` for maximum-flow computations.
 
-OR-Tools supports the Ford-Fulkerson algorithm (`"FF"`) and the integer-valued parametric search
-methods (`"BS"`, `"IBS"`, `"INT"`, and `"INT-SG"`).
+OR-Tools supports the Ford–Fulkerson algorithm (`"FF"`), the time-expanded network approach (`"TE"`), and the
+integer-valued parametric search methods (`"BS"`, `"IBS"`, `"INT"`, and `"INT-SG"`).
 
-Newton-type search (`"NEWT"`) and the LP-based approach (`"LP"`) require HiGHS or Gurobi.
+Newton-type search (`"NEWT"`) and the LP-based approach (`"LP"`) require HiGHS or Gurobi as the optimization backend.
 
 
 ### Optional Gurobi Support
 
 Users with a Gurobi license can install and load Gurobi:
 
-```julia-repl
+```julia
 using Pkg
 Pkg.add("Gurobi")
 
@@ -110,6 +102,24 @@ using DiFloT, Gurobi
 ```
 
 Gurobi can then be selected via `solver="Gurobi"`.
+
+
+### Building from Source
+
+```bash
+git clone https://github.com/FelixBroesamle/DiFloT.jl.git
+cd DiFloT.jl
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+```
+
+The instructions for enabling optional solver backends also apply when working in the activated local project.
+
+### Verifying the Installation
+
+```bash
+julia --project=. -e 'using Pkg; Pkg.test()'
+```
+
 
 ## Quick Start
 
