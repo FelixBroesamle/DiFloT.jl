@@ -38,14 +38,14 @@ and data transmission.
 ### Standard installation
 DiFloT.jl is registered in the Julia General registry and can be installed using the Julia package manager:
 
-```julia
+```julia-repl
 using Pkg
 Pkg.add("DiFloT")
 ```
 
 To load the package:
 
-```julia
+```julia-repl
 using DiFloT
 ```
 
@@ -64,7 +64,7 @@ The required Python environment is managed by CondaPkg.jl, without requiring a m
 
 To enable OR-Tools:
 
-```julia
+```julia-repl
 using Pkg
 Pkg.add("CondaPkg")
 
@@ -94,7 +94,7 @@ Newton-type search (`"NEWT"`) and the LP-based approach (`"LP"`) require HiGHS o
 
 Users with a Gurobi license can install and load Gurobi:
 
-```julia
+```julia-repl
 using Pkg
 Pkg.add("Gurobi")
 
