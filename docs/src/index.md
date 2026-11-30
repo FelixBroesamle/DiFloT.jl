@@ -115,6 +115,21 @@ The instructions for enabling optional solver backends also apply when working i
 julia --project=. -e 'using Pkg; Pkg.test()'
 ```
 
+To additionally test the OR-Tools integration:
+
+```julia
+using Pkg, CondaPkg
+
+CondaPkg.resolve()
+
+ENV["DIFLOT_PYTHON"] = CondaPkg.which("python")
+ENV["DIFLOT_TEST_ORTOOLS"] = "true"
+
+CondaPkg.withenv() do
+    Pkg.test("DiFloT")
+end
+```
+
 
 ## Quick Start
 
