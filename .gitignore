@@ -1,10 +1,23 @@
+# Julia
 Manifest.toml
 *.jl.cov
 *.jl.*.cov
 *.jl.mem
-/dics/build/
+
+# Documentation
+/docs/build/
+
+# CondaPkg
 /.CondaPkg/
-EOF
+
+# Python
 __pycache__/
+*.pyc
+
+# Operating systems
 .DS_Store
+Thumbs.db
+
+# Editors
 .vscode/
+.idea/

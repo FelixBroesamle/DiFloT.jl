@@ -88,12 +88,19 @@ end
 """
     solve_mccp(session, theta; tol=FLOW_TOL, force=false) -> MCCPResult
 
-Evaluate the continuous value function at `theta`. For integer parameters,
-reconstruct the integer objective from a rounded, exactly feasible static
-flow. A nonoptimal solver status or invalid flow is an error, not evidence
-of network infeasibility. Calls count actual optimize! invocations.
+Solve the minimum-cost circulation problem (MCCP) for parameter `theta`.
 
-A numerical LP optimum is not an independent exact optimality certificate.
+Return the value function, a subgradient, and the corresponding static arc flows.
+    
+For integer parameters, reconstruct the integer objective using the rounded arc flows and 
+integer arithmetic.
+For real-valued parameters, evaluate the objective using floating-point arithmetic.
+
+Reuse the previous result if the parameter is unchanged, unless `force=true`. The call counter 
+records actual invocations of `optimize!`.
+
+A nonoptimal solver status, an unavailable feasible primal solution, or an arc flow exceeding 
+the integrality tolerance raises an error.
 """
 function solve_mccp(session::MCCPSession,theta::Real;tol::Real=FLOW_TOL,force::Bool=false)
     isfinite(theta) && 0 <= theta < MAX_EXACT_INT || throw(ArgumentError("Invalid MCCP parameter $theta."))

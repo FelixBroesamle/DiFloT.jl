@@ -38,14 +38,14 @@ and data transmission.
 ### Standard installation
 DiFloT.jl is registered in the Julia General registry and can be installed using the Julia package manager:
 
-```julia-repl
+```julia
 using Pkg
 Pkg.add("DiFloT")
 ```
 
 To load the package:
 
-```julia-repl
+```julia
 using DiFloT
 ```
 
@@ -64,7 +64,7 @@ The required Python environment is managed by CondaPkg.jl, without requiring a m
 
 To enable OR-Tools:
 
-```julia-repl
+```julia
 using Pkg
 Pkg.add("CondaPkg")
 
@@ -94,7 +94,7 @@ Newton-type search (`"NEWT"`) and the LP-based approach (`"LP"`) require HiGHS o
 
 Users with a Gurobi license can install and load Gurobi:
 
-```julia-repl
+```julia
 using Pkg
 Pkg.add("Gurobi")
 
@@ -122,7 +122,7 @@ julia --project=. -e 'using Pkg; Pkg.test()'
 
 To additionally test the OR-Tools integration:
 
-```julia-repl
+```julia
 using Pkg, CondaPkg
 
 CondaPkg.resolve()
@@ -147,26 +147,23 @@ ends   = [2, 3, 4, 4]
 caps   = [10, 5, 10, 10]
 tts    = [1, 2, 1, 1]
 
-net = NetworkInstance(starts, ends, caps, tts;
-                      source=1, sink=4)
+net = NetworkInstance(starts, ends, caps, tts; source=1, sink=4)
 
 # 2. Solve the MDFP (T = 10)
-mdf = solve_max_dynamic_flow(net, 1, 4, 10;
-                             method="FF")
+mdf = solve_max_dynamic_flow(net, 1, 4, 10; method="FF")
 
 println("Maximum dynamic flow: ", mdf.value)
 
 # 3. Solve the QFP (F = 20)
-qf = solve_quickest_flow(net, 1, 4, 20;
-                         method="IBS")
+qf = solve_quickest_flow(net, 1, 4, 20; method="IBS")
 
 println("Minimum time-horizon: ", qf.time_T)
 println("MCCP oracle calls: ", qf.mccp_calls)
 
-@assert mdf.status == STATUS_OPTIMAL
-@assert qf.status == STATUS_OPTIMAL
-@assert mdf.value == 130.0
-@assert qf.time_T == 3.0
+# mdf.status STATUS_OPTIMAL
+# qf.status STATUS_OPTIMAL
+# mdf.value 130.0
+# qf.time_T 3.0
 ```
 
 
@@ -201,23 +198,23 @@ optimization method and solver backend explicitly.
 ```julia
 using DiFloT
 
-net = NetworkInstance([1, 2], [2, 3],
-                      [10, 10], [1, 1];
-                      source=1, sink=3)
+net = NetworkInstance([1, 2], [2, 3], [10, 10], [1, 1]; source=1, sink=3)
 
 # Ford–Fulkerson with HiGHS dual simplex
 mdf = solve_max_dynamic_flow(net, 1, 3, 10;
     method="FF",
     solver="HiGHS",
     solver_method="dual",
-    with_paths=false)
+    with_paths=false
+)
 
 # Safeguarded interpolation with HiGHS primal simplex
 qf = solve_quickest_flow(net, 1, 3, 42;
     method="INT-SG",
     solver="HiGHS",
     solver_method="primal",
-    with_paths=false)
+    with_paths=false
+)
 
 @assert mdf.value == 90.0
 @assert qf.time_T == 6.0
@@ -290,11 +287,13 @@ using DiFloT
 
 # Overrides the time horizon in the .mdfp file with T=50
 res = solve_max_dynamic_flow_from_file(
-    "data/network.mdfp"; s=1, t=3, T=50)
+    "data/network.mdfp"; s=1, t=3, T=50
+)
 
 # Solves a .min file by providing T manually
 res_min = solve_max_dynamic_flow_from_file(
-    "data/network.min"; s=1, t=3, T=20)
+    "data/network.min"; s=1, t=3, T=20
+)
 ```
 
 ### Workflow 3: In-Memory Generation

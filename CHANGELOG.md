@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this
 
+## [0.1.6] - 2026-12-20
+### Added
+- Extended documentation.
+- Minor adjustments.
+
+### Changed
+- Revised the README.
+
+### Removed
+- Removed README-specific tests from the test suite.
+
 ## [0.1.5] - 2026-11-26
 ### Added
 - Added OR-Tools support for maximum flow and integer MCCP computations.
