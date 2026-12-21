@@ -7,11 +7,15 @@ and this
 
 ## [0.1.6] - 2026-12-20
 ### Added
-- Extended documentation.
-- Minor adjustments.
+- Extended documentation of optimization backends.
+- Additional examples illustrating file-based optimization, parallel arcs, and path decomposition.
+- Extended end-to-end workflows for the MDFP and the QFP.
 
 ### Changed
-- Revised the README.
+- Revised README and installation instructions.
+- Improved documentation of the DIMACS-`.min`-based `.mdfp` and `.qfp` file formats.
+- Improved API documentation and source code docstrings.
+- Changed the default solution method for the QFP to improved binary search (`"IBS"`).
 
 ### Removed
 - Removed README-specific tests from the test suite.
