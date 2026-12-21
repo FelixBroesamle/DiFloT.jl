@@ -1,105 +1,58 @@
 # DiFloT.jl
 
-**A high-performance Julia solver for the Maximum Dynamic Flow Problem (MDFP) and the Quickest Flow Problem (QFP) in Discrete Time.**
+**A high-performance Julia solver for the Maximum Dynamic Flow Problem (MDFP) and the Quickest Flow Problem (QFP) in discrete time.**
 
-**DiFloT.jl** (**Di**screte **Flo**ws over **T**ime) provides efficient, state-of-the-art algorithms for solving dynamic
-network flow problems in discrete time.
+**DiFloT.jl** (**Di**screte **Flo**ws over **T**ime) is an open-source Julia package for solving dynamic network flow problems in discrete time. It provides a unified interface to solution approaches for the MDFP and the QFP, integrating both specialized network flow algorithms and general-purpose linear programming (LP) solvers.
 
-It is designed for researchers in operations research, network optimization, and mathematical programming, as well
-as for researchers and practitioners in application areas such as evacuation planning, supply chain optimization,
-and data transmission.
+DiFloT.jl is designed for researchers in operations research, network optimization, and mathematical programming, as well as for researchers and practitioners in application areas such as emergency evacuation, logistics and supply chain management, and data transmission.
+
+The **MDFP** determines the maximum amount of flow that can be delivered from a source to a sink by time `T`.
+Conversely, the **QFP** determines the minimum time-horizon required to deliver a prescribed demand `F`.
 
 ## Key Features
 
 - **Maximum Dynamic Flow Problem (MDFP)**:
-    - The Ford-Fulkerson Algorithm (`"FF"`).
-    - Solving the Problem on the time-expanded network (`"TE"`).
+    - Ford–Fulkerson algorithm (`"FF"`).
+    - Time-expanded network approach (`"TE"`).
+
 - **Quickest Flow Problem (QFP)**:
     - Standard binary search (`"BS"`).
     - Improved binary search (`"IBS"`).
     - Interpolation search (`"INT"`).
-    - Safeguarded Interpolation search (`"INT-SG"`).
-    - Newton search (`"NEWT"`).
-    - Lin-Jaillet LP formulation (`"LP"`).
-- **Solver backends:** HiGHS and GraphsFlows by default,
-  with optional OR-Tools and Gurobi support.
-- **Network representation:** Directed networks with
-  parallel arcs and nonnegative integer transit times.
-- **DIMACS Compatible**: Parses `.min` networks and introduces `.mdfp` and `.qfp` formats to standardize dynamic flow instances.
+    - Safeguarded interpolation search (`"INT-SG"`).
+    - Newton-type search (`"NEWT"`).
+    - Lin–Jaillet LP-based approach (`"LP"`).
+
+- **Solver backends:** HiGHS and GraphsFlows.jl by default,
+  with optional support for Google OR-Tools and Gurobi.
+
+- **Network representation:** Directed networks with parallel arcs and nonnegative integer capacities and transit times.
+
+- **Compact flow representation:** Path decomposition of the underlying static flow and construction of temporally repeated flows.
+
+- **File formats.** DiFloT.jl extends the DIMACS `.min` format to the MDFP (`.mdfp`) and the QFP (`.qfp`).
+
+DiFloT.jl considers single-source, single-sink, single-commodity networks with time-independent capacities and transit times and zero arc lower bounds.
+Time starts at zero. The time-horizon `T` is a nonnegative integer and the demand `F` is a positive integer.
 
 
 ## Installation
 
-### Standard installation
-DiFloT.jl is registered in the Julia General registry and can be installed using the Julia package manager:
+DiFloT.jl requires Julia 1.10 or later and is registered in the Julia General registry.
+Install the package using the Julia package manager.
 
 ```julia
 using Pkg
 Pkg.add("DiFloT")
 ```
 
-To load the package:
-
-```julia
-using DiFloT
-```
-
-The default installation uses HiGHS and GraphsFlows.
+The default installation uses HiGHS and GraphsFlows.jl.
 No Python installation or commercial solver license is required.
+For Google OR-Tools and Gurobi, see [Optimization Backends](backends.md).
 
 
-### Optional OR-Tools Support
 
-The use of OR-Tools is strongly recommended for maximum-flow and minimum-cost circulation computations due to its generally
-superior computational performance.
-
-To avoid native-library conflicts between OR-Tools and HiGHS, DiFloT.jl runs OR-Tools in a separate Python process.
-
-The required Python environment is managed by CondaPkg.jl, without requiring a manual Python installation.
-
-To enable OR-Tools:
-
-```julia
-using Pkg
-Pkg.add("CondaPkg")
-
-using DiFloT, CondaPkg
-CondaPkg.resolve()
-
-ENV["DIFLOT_PYTHON"] = CondaPkg.which("python")
-
-using DiFloT
-
-CondaPkg.withenv() do
-    start_ortools!()
-end
-```
-
-The worker is reused across successive optimization calls and can be stopped manually with `stop_ortools!()`.
-
-Use `solver="ORTools"` for minimum-cost circulation or `max_flow_solver="ORTools"` for maximum-flow computations.
-
-OR-Tools supports the Ford–Fulkerson algorithm (`"FF"`), the time-expanded network approach (`"TE"`), and the
-integer-valued parametric search methods (`"BS"`, `"IBS"`, `"INT"`, and `"INT-SG"`).
-
-Newton-type search (`"NEWT"`) and the LP-based approach (`"LP"`) require HiGHS or Gurobi as the optimization backend.
-
-
-### Optional Gurobi Support
-
-Users with a Gurobi license can install and load Gurobi:
-
-```julia
-using Pkg
-Pkg.add("Gurobi")
-
-using DiFloT, Gurobi
-```
-
-Gurobi can then be selected via `solver="Gurobi"`.
-
-
-### Building from Source
+## Building from Source
 
 ```bash
 git clone https://github.com/FelixBroesamle/DiFloT.jl.git
@@ -130,26 +83,29 @@ CondaPkg.withenv() do
 end
 ```
 
-
 ## Quick Start
 
 ```julia
 using DiFloT
 
-# 1. Define a network directly via arrays
+# 1. Define a network via arrays
 starts = [1, 1, 2, 3]
 ends   = [2, 3, 4, 4]
 caps   = [10, 5, 10, 10]
 tts    = [1, 2, 1, 1]
-net = NetworkInstance(starts, ends, caps, tts)
 
-# 2. Solve Maximum Dynamic Flow (MDFP) with time horizon T=10
+net = NetworkInstance(starts, ends, caps, tts; source=1, sink=4)
+
+# 2. Solve the MDFP (T = 10)
 mdf = solve_max_dynamic_flow(net, 1, 4, 10; method="FF")
-println("Max Flow (MDFP) at T=10: ", mdf.value)
 
-# 3. Solve Quickest Flow Problem (QFP) for target flow F=20
+println("Maximum dynamic flow: ", mdf.value)   # 130.0
+
+# 3. Solve the QFP (F = 20)
 qf = solve_quickest_flow(net, 1, 4, 20; method="IBS")
-println("Quickest Time (QFP) for F=20: ", qf.time_T)
+
+println("Minimum time-horizon: ", qf.time_T)   # 3.0
+println("MCCP oracle calls: ", qf.mccp_calls)
 ```
 
 ## Solution Methods
@@ -173,6 +129,33 @@ println("Quickest Time (QFP) for F=20: ", qf.time_T)
 | `"LP"` | Lin–Jaillet LP-based approach |
 
 The default methods are `"FF"` for the MDFP
-and `"INT-SG"` for the QFP.
+and `"IBS"` for the QFP.
 
+## Solution Information
 
+The result types `MDFResult` and `QFResult` provide access to the solution status, objective value, and available flow information.
+
+| Problem | Method | Objective value | Static arc flows | Path decomposition |
+|---------|--------|-----------------|------------------|--------------------|
+| MDFP | `"FF"` | `mdf.value` | `mdf.flows` | `mdf.paths` by default |
+| MDFP | `"TE"` | `mdf.value` | — | — |
+| QFP | All methods | `qf.time_T` | `qf.static_flow` | `qf.paths` if `with_paths=true` |
+
+For the QFP, three additional fields provide information on the solution process.
+
+- `mccp_calls`: Number of minimum-cost circulation problem (MCCP) oracle calls, including initialization and any additional verification solves.
+- `lp_calls`: Number of Lin–Jaillet LP solves.
+- `safeguard_activations`: Number of safeguard activations in safeguarded interpolation search.
+
+## Further Reading
+
+- [File Formats](format.md) – Network representation and the DIMACS-based `.min`, `.mdfp`, and `.qfp` formats.
+- [End-to-End Workflows](workflows.md) – Practical examples for solving the MDFP and the QFP.
+- [Optimization Backends](backends.md) – Solver configuration and integration of HiGHS, Google OR-Tools, and Gurobi.
+- [API Reference](api.md) – Documentation of the public interface and internal implementation.
+
+## Citing
+
+If you use `DiFloT.jl` in your research, please cite the software repository.
+
+A companion scientific publication is in preparation.

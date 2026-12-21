@@ -8,7 +8,7 @@
 
 **A high-performance Julia solver for the Maximum Dynamic Flow Problem (MDFP) and the Quickest Flow Problem (QFP) in discrete time.**
 
-**DiFloT.jl** (**Di**screte **Flo**ws over **T**ime) is an open-source Julia package for solving dynamic network flow problems in discrete time. It provides a unified interface to efficient, state-of-the-art algorithms for solving the MDFP and the QFP, integrating both specialized network flow algorithms and general-purpose linear programming solvers.
+**DiFloT.jl** (**Di**screte **Flo**ws over **T**ime) is an open-source Julia package for solving dynamic network flow problems in discrete time. It provides a unified interface to solution approaches for the MDFP and the QFP, integrating both specialized network flow algorithms and general-purpose linear programming (LP) solvers.
 
 DiFloT.jl is designed for researchers in operations research, network optimization, and mathematical programming, as well as for researchers and practitioners in application areas such as emergency evacuation, logistics and supply chain management, and data transmission.
 
@@ -17,11 +17,10 @@ Conversely, the **QFP** determines the minimum time-horizon required to deliver 
 
 [Quick Start](#quick-start) · [Solution Methods](#solution-methods) · [File Formats](#file-formats) · [Path Decomposition](#path-decomposition) · [Documentation](https://felixbroesamle.github.io/DiFloT.jl/stable/)
 
-
 ## Key Features
 
 - **Maximum Dynamic Flow Problem (MDFP)**:
-    - Ford-Fulkerson algorithm (`"FF"`).
+    - Ford–Fulkerson algorithm (`"FF"`).
     - Time-expanded network approach (`"TE"`).
 
 - **Quickest Flow Problem (QFP)**:
@@ -29,8 +28,8 @@ Conversely, the **QFP** determines the minimum time-horizon required to deliver 
     - Improved binary search (`"IBS"`).
     - Interpolation search (`"INT"`).
     - Safeguarded interpolation search (`"INT-SG"`).
-    - Newton search (`"NEWT"`).
-    - Lin-Jaillet LP-based approach (`"LP"`).
+    - Newton-type search (`"NEWT"`).
+    - Lin–Jaillet LP-based approach (`"LP"`).
 
 - **Solver backends:** HiGHS and GraphsFlows.jl by default,
   with optional support for Google OR-Tools and Gurobi.
@@ -39,17 +38,18 @@ Conversely, the **QFP** determines the minimum time-horizon required to deliver 
 
 - **Compact flow representation:** Path decomposition of the underlying static flow and construction of temporally repeated flows.
 
-- **File formats.** DiFloT.jl extends the **DIMACS** `.min` format to the MDFP (`.mdfp`) and the QFP (`.qfp`).
+- **File formats.** DiFloT.jl extends the DIMACS `.min` format to the MDFP (`.mdfp`) and the QFP (`.qfp`).
 
 DiFloT.jl considers single-source, single-sink, single-commodity networks with time-independent capacities and transit times and zero arc lower bounds.
 Time starts at zero. The time-horizon `T` is a nonnegative integer and the demand `F` is a positive integer.
 
 ## Installation
 
-### Standard installation
+### Standard Installation
 DiFloT.jl requires Julia 1.10 or later and is registered in the Julia General registry.
 
-1. Install DiFloT.jl
+1. Install DiFloT.jl.
+
 ```julia
 using Pkg
 Pkg.add("DiFloT")
@@ -61,11 +61,10 @@ Pkg.add("DiFloT")
 using DiFloT
 ```
 
-The default installation uses HiGHS and GraphsFlows.
+The default installation uses HiGHS and GraphsFlows.jl.
 No Python installation or commercial solver license is required.
 
 You can proceed directly to the [Quick Start](#quick-start).
-
 
 ### Optional OR-Tools Support
 
@@ -78,7 +77,8 @@ The required Python environment can be managed by CondaPkg.jl without requiring 
 
 To enable OR-Tools:
 
-1. Install CondaPkg.jl in your Julia environment with 
+1. Install CondaPkg.jl in your Julia environment.
+
 ```julia
 using Pkg
 Pkg.add("CondaPkg")
@@ -97,15 +97,16 @@ CondaPkg.withenv() do
 end
 ```
 
+DiFloT.jl starts the worker on the first request unless it is already running.
 The worker is reused across successive optimization calls and can be stopped manually with `stop_ortools!()`.
 
-Use `solver="ORTools"` for minimum-cost circulations or `max_flow_solver="ORTools"` for maximum flows.
+Use `solver="ORTools"` for integer-horizon minimum-cost circulations and `max_flow_solver="ORTools"` for maximum flows.
 
 OR-Tools supports the Ford–Fulkerson algorithm (`"FF"`), the time-expanded network approach (`"TE"`), and the
 integer-valued parametric search methods (`"BS"`, `"IBS"`, `"INT"`, and `"INT-SG"`).
 
-Newton-type search (`"NEWT"`) and the Lin-Jaillet LP-based approach (`"LP"`) require HiGHS or Gurobi.
-
+Newton-type search (`"NEWT"`) and the Lin–Jaillet LP-based approach (`"LP"`) require HiGHS or Gurobi.
+For `"LP"`, OR-Tools can also be used for discrete solution recovery via `mccp_solver="ORTools"`.
 
 ### Optional Gurobi Support
 
@@ -155,7 +156,6 @@ CondaPkg.withenv() do
     Pkg.test("DiFloT")
 end
 ```
-
 
 ## Quick Start
 
@@ -250,7 +250,7 @@ println("Minimum time-horizon: ", qf.time_T)  # 6.0
 | `verify` | Additionally check the preceding time-horizon for the QFP, if required. |
 | `mccp_solver` | MCCP backend for discrete recovery in the LP-based approach. |
 
-For successive MCCP evaluations within a parametric search, DiFloT.jl reuses the JuMP model.
+When using HiGHS or Gurobi for parametric search, DiFloT.jl reuses the JuMP model across successive MCCP evaluations.
 Only the objective coefficient of the return arc changes. This permits simplex reoptimization, with basis reuse depending on the solver.
 The OR-Tools backend constructs a new model for each uncached evaluation.
 
@@ -267,10 +267,9 @@ The result types `MDFResult` and `QFResult` provide access to the solution statu
 
 For the QFP, three additional fields provide information on the solution process.
 
-- `mccp_calls`: Number of MCCP oracle calls.
-- `lp_calls`: Number of LP oracle calls.
+- `mccp_calls`: Number of MCCP oracle calls, including initialization and any additional verification solves.
+- `lp_calls`: Number of Lin–Jaillet LP solves.
 - `safeguard_activations`: Number of safeguard activations in safeguarded interpolation search.
-
 
 ## File Formats
 
@@ -291,27 +290,23 @@ The transit time replaces the cost in the original DIMACS `.min` format.
 ### MDFP Instance (`data/network.mdfp`)
 
 ```text
-c Maximum Dynamic Flow Problem
-p MDFP 3 4 4
+p MDFP 3 3 7
 n 1 1
 n 3 -1
-a 1 2 0 2 1
-a 1 2 0 4 3
-a 2 3 0 5 1
-a 1 3 0 2 5
+a 1 2 0 10 1
+a 2 3 0 10 1
+a 1 3 0 5 3
 ```
 
-### QFP Instance (`network.qfp`)
+### QFP Instance (`data/network.qfp`)
 
 ```text
-c Quickest Flow Problem
-p QFP 3 4 10
+p QFP 3 3 42
 n 1 1
 n 3 -1
-a 1 2 0 2 1
-a 1 2 0 4 3
-a 2 3 0 5 1
-a 1 3 0 2 5
+a 1 2 0 10 1
+a 2 3 0 10 1
+a 1 3 0 5 3
 ```
 
 Both instances describe the same underlying network. The node and arc records are identical.
@@ -322,6 +317,8 @@ Both instances describe the same underlying network. The node and arc records ar
 For the Ford–Fulkerson algorithm and the QFP solution methods, DiFloT.jl supports the representation of temporally repeated flows through a path decomposition.
 
 Each path is represented by a sequence of arc indices and a corresponding static flow rate. Arc indices refer to the original ordering of the arcs, allowing parallel arcs to be distinguished.
+
+Consider the following network with two parallel arcs connecting nodes 1 and 2 with different capacities and transit times.
 
 ```julia
 using DiFloT
@@ -392,7 +389,7 @@ res = solve_max_dynamic_flow_from_file("data/network.mdfp")
 res_qf = solve_quickest_flow_from_file("data/network.qfp")
 ```
 
-### Workflow 2: From File (Override parameters)
+### Workflow 2: Specify or Override the Parameters
 
 If you load a `.min` file (and interpret the costs as transit times) or want to override the values in the file, specify `T` or `F` explicitly:
 
@@ -408,7 +405,7 @@ res_min = solve_max_dynamic_flow_from_file("data/network.min"; s=1, t=3, T=20)
 
 ### Workflow 3: In-Memory Generation
 
-For integration into larger pipelines, you can build a `NetworkInstance` directly from arrays and pass it to the solvers.
+For integration into larger workflows, you can build a `NetworkInstance` directly from arrays and pass it to the solver.
 
 ```julia
 using DiFloT
@@ -459,13 +456,13 @@ end
 ```
 
 The QFP seeks the smallest integer time-horizon $T$ for which $v(T) \geq F$.
-For $F=12$, we obtain $v(2)=10<12 \leq 25=v(3)$. Hence, the minimum time-horizon is 3.
+For $F=42$, we obtain $v(4)=40<42 \leq 55=v(5)$. Hence, the minimum time-horizon is 5.
 
 ## Running the Examples
 
 The repository includes example scripts and network instances in the `examples/` and `data/` directories.
 
-Run the following scripts from the repository root. Both benchmark scripts use OR-Tools. When using CondaPkg.jl, run the benchmark scripts from the Julia session in which you configured `DIFLOT_PYTHON`.
+Run the following scripts from the repository root.
 
 ```bash
 # Quickstart tutorial
@@ -478,7 +475,7 @@ julia --project=. examples/path_decomposition.jl
 julia --project=. examples/generate_instances.jl
 ```
 
-For the illustrative benchmarks, start Julia with `julia --project=.` and follow the [OR-Tools setup](#optional-or-tools-support).
+Both benchmark scripts use OR-Tools. Start Julia with `julia --project=.`, follow the [OR-Tools setup](#optional-or-tools-support), and run the benchmarks in the same session.
 
 1. Run the MDFP benchmark.
 
@@ -502,7 +499,6 @@ A companion scientific publication is in preparation.
 
 - Documentation: [https://FelixBroesamle.github.io/DiFloT.jl/](https://FelixBroesamle.github.io/DiFloT.jl/).
 - Package: [https://github.com/FelixBroesamle/DiFloT.jl](https://github.com/FelixBroesamle/DiFloT.jl).
-
 
 ## License
 
