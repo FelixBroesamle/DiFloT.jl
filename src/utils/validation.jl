@@ -66,10 +66,15 @@ function _rounded_flow(x::Real, label::AbstractString; tol::Real=FLOW_TOL)
     return y
 end
 
+"""Require optimal termination and an available feasible primal solution."""
 function _require_optimal(model::JuMP.Model, name::AbstractString)
-    st = termination_status(model)
-    st == MOI.OPTIMAL && JuMP.primal_status(model) == MOI.FEASIBLE_POINT ||
+    termination = termination_status(model)
+    primal = JuMP.primal_status(model)
+
+    if termination != MOI.OPTIMAL ||
+            primal != MOI.FEASIBLE_POINT
         error("$name failed: termination status $st, primal status $(JuMP.primal_status(model)).")
+    end
     
     return nothing
 end

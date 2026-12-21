@@ -1,7 +1,7 @@
 """
     solve_quickest_flow(
         net, s, t, F; 
-        method="INT-SG", solver="HiGHS", solver_method="primal", max_flow_solver="GraphsFlows",
+        method="IBS", solver="HiGHS", solver_method="primal", max_flow_solver="GraphsFlows",
         max_iter=100, tol=1e-7, with_paths=false, verify=false, newton_max_iter=1000, mccp_solver=solver,
         mccp_solver_method="primal"
     )
@@ -30,7 +30,7 @@ paper. Solver failures raise errors; infeasible networks return `STATUS_INFEASIB
 """
 function solve_quickest_flow(
     net, s::Int, t::Int, F::Real;
-    method::String="INT-SG", solver::String="HiGHS", solver_method::String="primal", max_flow_solver::String="GraphsFlows",
+    method::String="IBS", solver::String="HiGHS", solver_method::String="primal", max_flow_solver::String="GraphsFlows",
     max_iter::Int=100, tol::Float64=1e-7, with_paths::Bool=false, verify::Bool=false,
     newton_max_iter::Int=1000, mccp_solver::String=solver, mccp_solver_method::String="primal"
 )

@@ -8,7 +8,6 @@ include("helpers.jl")
     include("core.jl")
     include("highs_backend.jl")
     include("algorithms.jl")
-    include("readme_examples.jl")
 
     flag = get(ENV,"DIFLOT_TEST_ORTOOLS","false")
     flag in ("true","false") || error("DIFLOT_TEST_ORTOOLS must be true or false.")

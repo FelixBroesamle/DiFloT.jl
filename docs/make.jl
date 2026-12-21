@@ -12,7 +12,8 @@ makedocs(
         "Home" => "index.md",
         "User Guide" => [
             "File Formats" => "format.md",
-            "End-to-End Workflows" => "workflows.md"
+            "End-to-End Workflows" => "workflows.md",
+            "Optimization Backends" => "backends.md",
         ],
         "Developer Guide" => [
             "API Reference" => "api.md"

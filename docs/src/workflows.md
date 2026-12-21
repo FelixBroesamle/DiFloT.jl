@@ -1,60 +1,88 @@
 # End-to-End Workflows
 
-The repository includes demo scripts and datasets in the `data/` and `examples/` directories. This page highlights the primary workflows. To run them, ensure you have the repository cloned locally.
+The repository includes demo scripts and datasets in the `data/` and `examples/` directories. This page highlights the primary workflows.
 
-## 1. In-Memory Generation (Array Input)
+The following examples assume that Julia is started from the repository root.
 
-For direct integration into larger Julia pipelines, you can build a `NetworkInstance` directly from arrays. This bypasses file I/O entirely.
+## Workflow 1: From File (Auto-detect parameters)
+
+DiFloT.jl reads the source `s` and sink `t` from the node records and the time-horizon `T` or demand `F` from the problem line.
 
 ```julia
 using DiFloT
 
-# 1. Define a network via arrays (Tail, Head, Capacity, Transit Time)
+# Loads the problem and automatically extracts s, t, and T from the file
+res = solve_max_dynamic_flow_from_file("data/network.mdfp")
+
+# Loads the problem and automatically extracts s, t, and F from the file
+res_qf = solve_quickest_flow_from_file("data/network.qfp")
+```
+
+## Workflow 2: Specify or Override the Parameters
+
+If you load a `.min` file (and interpret the costs as transit times) or want to override the values in the file, specify `T` or `F` explicitly:
+
+```julia
+using DiFloT
+
+# Overrides the time horizon in the .mdfp file with T=50
+res = solve_max_dynamic_flow_from_file("data/network.mdfp"; s=1, t=3, T=50)
+
+# Solves a .min file by providing T manually
+res_min = solve_max_dynamic_flow_from_file("data/network.min"; s=1, t=3, T=20)
+```
+
+## Workflow 3: In-Memory Generation
+
+For integration into larger workflows, you can build a `NetworkInstance` directly from arrays and pass it to the solver.
+
+```julia
+using DiFloT
+
+# Define a network directly via arrays (Tail, Head, Capacity, Transit Time)
 starts = [1, 1, 2, 3]
 ends   = [2, 3, 4, 4]
 caps   = [10, 5, 10, 10]
 tts    = [1, 2, 1, 1]
-net = NetworkInstance(starts, ends, caps, tts)
 
-# 2. Solve Maximum Dynamic Flow (MDFP) for a time horizon T=10
+# 1. Build the NetworkInstance
+net = NetworkInstance(starts, ends, caps, tts; source=1, sink=4)
+
+# 2. Solve MDFP (T=10)
 mdf = solve_max_dynamic_flow(net, 1, 4, 10; method="FF")
-println("Max Flow (MDFP) at T=10: ", mdf.value)
 
-# 3. Solve Quickest Flow Problem (QFP) for a demand F=20
+# 3. Solve QFP (F=20)
 qf = solve_quickest_flow(net, 1, 4, 20; method="IBS")
-println("Quickest Time (QFP) for F=20: ", qf.time_T)
 ```
 
-## 2. File-Based Parsing (Auto-detect parameters)
-
-When loading a `.mdfp` or `.qfp` file, DiFloT.jl automatically extracts the source, sink, and target values (`T` or `F`) directly from the file headers.
+## Workflow 4: Evaluate the Value Function
+Let $v(T)$ denote the maximum amount of flow that can reach the sink by time $T$.
+To evaluate $v(T)$ for different time-horizons, load the network once and reuse the same `NetworkInstance`.
 
 ```julia
 using DiFloT
 
-# 1. Solve MDFP by loading a .mdfp file
-# Automatically reads s, t, and T from the file
-res_mdfp = solve_max_dynamic_flow_from_file("data/network.mdfp", method="FF")
-println("Max Flow: ", res_mdfp.value)
+net = parse_min("data/network.min")
+s, t = net.source, net.sink
 
-# 2. Solve QFP by loading a .qfp file
-# Automatically reads s, t, and F from the file
-res_qfp = solve_quickest_flow_from_file("data/network.qfp", method="INT-SG")
-println("Quickest Time: ", res_qfp.time_T)
+println(" T | v(T)")
+for T in 0:7
+    r = solve_max_dynamic_flow(net, s, t, T; with_paths=false)
+    println(lpad(T, 2), " | ", lpad(Int(r.value), 4))
+end
 ```
 
-## 3. File-Parsing (Override parameters)
-
-If you load a standard `.min` file (which lacks the input parameters `T` or `F`), or if you want to overwrite the values embedded in a `.mdfp` or `.qfp` file, you can pass `T` or `F` explicitly.
-
-```julia
-using DiFloT
-
-# 1. Load a base .min file. s and t are auto-detected, but T must be provided.
-res_min_mdfp = solve_max_dynamic_flow_from_file("data/base_network.min", T=50)
-println("Max Flow (T=50): ", res_min_mdfp.value)
-
-# 2. Load a .qfp file but override the demand to F=100
-res_min_qfp = solve_quickest_flow_from_file("data/network.qfp", F=100)
-println("Quickest Time (F=100): ", res_min_qfp.time_T)
+```text
+ T | v(T)
+ 0 |    0
+ 1 |    0
+ 2 |   10
+ 3 |   25
+ 4 |   40
+ 5 |   55
+ 6 |   70
+ 7 |   85
 ```
+
+The QFP seeks the smallest integer time-horizon $T$ for which $v(T) \geq F$.
+For $F=42$, we obtain $v(4)=40<42 \leq 55=v(5)$. Hence, the minimum time-horizon is 5.
