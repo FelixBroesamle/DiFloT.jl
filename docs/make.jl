@@ -11,6 +11,7 @@ makedocs(
     pages    = [
         "Home" => "index.md",
         "User Guide" => [
+            "Optimization Backends" => "backends.md",
             "File Formats" => "format.md",
             "End-to-End Workflows" => "workflows.md"
         ],
