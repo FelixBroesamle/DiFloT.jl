@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this
 
+## [0.1.7] - 2026-12-23
+### Fixed
+- Corrected an error message in `src/utils/validation.jl`.
+
 ## [0.1.6] - 2026-12-20
 ### Added
 - Extended documentation of optimization backends.

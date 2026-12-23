@@ -73,7 +73,7 @@ function _require_optimal(model::JuMP.Model, name::AbstractString)
 
     if termination != MOI.OPTIMAL ||
             primal != MOI.FEASIBLE_POINT
-        error("$name failed: termination status $st, primal status $(JuMP.primal_status(model)).")
+        error("$name failed: termination status $termination, primal status $(JuMP.primal_status(model)).")
     end
     
     return nothing
